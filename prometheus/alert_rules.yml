@@ -1,0 +1,46 @@
+groups:
+  - name: sample_api_rules
+    rules:
+      - alert: HighCPU
+        expr: process_cpu_usage_percent > 80
+        for: 30s
+        labels:
+          severity: critical
+          service: sample-api
+          pattern: cpu_spike
+        annotations:
+          summary: "High CPU usage detected on sample-api"
+          description: "CPU usage has exceeded 80% (current: {{ $value }}%) for 30 seconds."
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[10s])) by (le)) > 0.5
+        for: 30s
+        labels:
+          severity: critical
+          service: sample-api
+          pattern: latency_spike
+        annotations:
+          summary: "High p95 response latency detected on sample-api"
+          description: "p95 latency has exceeded 500ms (current: {{ $value }}s) for 30 seconds."
+
+      - alert: ServiceDown
+        expr: up{job="sample-api"} == 0
+        for: 5s
+        labels:
+          severity: critical
+          service: sample-api
+          pattern: service_down
+        annotations:
+          summary: "Service sample-api is completely down"
+          description: "Endpoint sample-api is unreachable. The container process has likely crashed."
+
+      - alert: SecretExposed
+        expr: chaos_active == 3
+        for: 5s
+        labels:
+          severity: critical
+          service: sample-api
+          pattern: secret_leak
+        annotations:
+          summary: "API Secret Key exposed in logs"
+          description: "A sensitive Google Gemini API key has been exposed in public logs."
